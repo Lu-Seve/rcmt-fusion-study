@@ -1,0 +1,10 @@
+from pathlib import Path
+p=Path('p2/frozen.py').read_text()
+p=p.replace('from attention_fix import fix_attention','from attention_fix import fix_attention\nfrom multi_agent import MultiAgentFusion')
+p=p.replace("    model.mlp2.requires_grad_(True)","    if arm=='agent':\n        model.transformer=MultiAgentFusion()\n    model.mlp2.requires_grad_(True)")
+p=p.replace('def forward(model,x,y):','def forward(model,x,y):')
+p=p.replace('    u,v=model.transformer(p,q,layer_num=1)\n    return model.mlp2(torch.cat((p,q,u,v),dim=1)).softmax(dim=1)',"    if isinstance(model.transformer,MultiAgentFusion):\n        merged,_,_=model.transformer.head_input(p,q)\n        return model.mlp2(merged).softmax(dim=1)\n    u,v=model.transformer(p,q,layer_num=1)\n    return model.mlp2(torch.cat((p,q,u,v),dim=1)).softmax(dim=1)")
+p=p.replace("choices=['orig','fixed']","choices=['orig','fixed','agent']")
+p=p.replace('                loss=loss_fn(p,train_cache[2][idx])','                loss=loss_fn(p,train_cache[2][idx])\n                if args.arm==\'agent\':\n                    a=model.plasma_modal.fc4(train_cache[0][idx])\n                    b=model.img_modal.fc(train_cache[1][idx])\n                    _,_,kl=model.transformer.head_input(a,b)\n                    loss=loss+0.01*kl')
+p=p.replace("if args.arm=='fixed':","if args.arm in ('fixed','agent'):")
+Path('p2/train_agent.py').write_text(p)
